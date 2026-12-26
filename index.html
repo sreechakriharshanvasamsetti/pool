@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultimate Billiards</title>
+<meta name="claude:search" content="A 3D billiards game in the browser with 8-ball, 9-ball, straight pool, practice, trick shots and time attack. Aim with the mouse, set spin, and play an AI or a friend on the same screen. Unlock cue balls, cues, tables and rooms. A pool game with a dark, gold-accented private club look.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="table"></canvas>
+<div id="hud" hidden></div>
+<div id="screen"></div>
+<div id="msg" role="status"></div>
+<div id="toasts"></div>
+<div id="loading">Racking the balls…</div>
+<script>
+  addEventListener('error', e => { const l = document.getElementById('loading'); if (l) l.textContent = 'The game could not start: ' + (e.message || 'a library failed to load') + '. It needs WebGL 2 and access to cdn.jsdelivr.net.'; }, true);
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

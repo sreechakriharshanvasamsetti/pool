@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    match /saves/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.json.size() < 100000;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.games == 1 && request.resource.data.wins <= 1;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.games == resource.data.games + 1
+        && request.resource.data.wins - resource.data.wins in [0, 1];
+    }
+
+    match /rooms/{code} {
+      function isHost() { return request.auth.uid == resource.data.host; }
+      function isGuest() { return request.auth.uid == resource.data.guest; }
+      function myTurn() { return (resource.data.turn == 0 && isHost()) || (resource.data.turn == 1 && isGuest()); }
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+      allow read: if signedIn() && (resource.data.status == 'open' || isHost() || isGuest());
+      allow create: if signedIn() && request.resource.data.host == request.auth.uid
+        && request.resource.data.status == 'open' && request.resource.data.guest == null;
+      allow update: if signedIn() && (
+        // join an open room
+        (resource.data.status == 'open' && !isHost() && request.resource.data.guest == request.auth.uid
+          && request.resource.data.status == 'playing' && changed().hasOnly(['guest', 'names', 'status', 'seen1']))
+        // heartbeats
+        || (isHost() && changed().hasOnly(['seen0']))
+        || (isGuest() && changed().hasOnly(['seen1']))
+        // the player at the table records a shot
+        || (resource.data.status == 'playing' && myTurn() && request.resource.data.seq == resource.data.seq + 1
+          && changed().hasOnly(['state', 'turn', 'seq', 'status', 'winner']))
+        // forfeit, cancel or claim an abandoned game
+        || ((isHost() || isGuest()) && resource.data.status != 'done' && request.resource.data.status == 'done'
+          && changed().hasOnly(['status', 'winner']))
+      );
+
+      match /moves/{seq} {
+        function room() { return get(/databases/$(database)/documents/rooms/$(code)).data; }
+        allow read: if signedIn() && (request.auth.uid == room().host || request.auth.uid == room().guest);
+        allow create: if signedIn() && room().status == 'playing' && seq == string(room().seq)
+          && request.resource.data.by == request.auth.uid
+          && request.auth.uid == (room().turn == 0 ? room().host : room().guest);
+      }
+    }
+  }
+}

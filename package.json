@@ -1,0 +1,6 @@
+{
+  "name": "ultimate-billiards",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "npx serve site", "test": "node test/sim.mjs && node test/modes.mjs", "deploy": "firebase deploy" }
+}
